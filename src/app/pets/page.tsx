@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, FormEvent, ChangeEvent } from "react";
-import { QRCodeCanvas } from "qrcode.react";
 import { AdminShell } from "@/components/AdminShell";
-import { adminApi, API_URL, PUBLIC_WEB_URL, type PetItem } from "@/lib/api";
+import { Tag3DStudioModal } from "@/components/Tag3DStudioModal";
+import { adminApi, PUBLIC_WEB_URL, type PetItem } from "@/lib/api";
 
 const ARGENTINA_PROVINCES = [
   "Buenos Aires",
@@ -69,9 +69,8 @@ export default function AdminPetsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
-  // QR preview modal state
-  const qrDialogRef = useRef<HTMLDialogElement>(null);
-  const [qrPet, setQrPet] = useState<PetItem | null>(null);
+  // 3D Studio modal state
+  const [studioPet, setStudioPet] = useState<PetItem | null>(null);
 
   async function loadPets(query = search) {
     setLoading(true);
@@ -102,8 +101,7 @@ export default function AdminPetsPage() {
   }
 
   function openQRModal(pet: PetItem) {
-    setQrPet(pet);
-    qrDialogRef.current?.showModal();
+    setStudioPet(pet);
   }
 
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
@@ -154,15 +152,6 @@ export default function AdminPetsPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo eliminar");
     }
-  }
-
-  function downloadQRPng() {
-    const canvas = document.getElementById("qrcan-pet-qr-canvas") as HTMLCanvasElement | null;
-    if (!canvas || !qrPet) return;
-    const link = document.createElement("a");
-    link.download = `QRCan-${qrPet.qr_code}-${qrPet.name}.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
   }
 
   return (
@@ -315,23 +304,13 @@ export default function AdminPetsPage() {
                         <button
                           type="button"
                           onClick={() => openQRModal(pet)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-light-surface-container text-atlantic-navy text-xs font-semibold hover:bg-light-surface-container-high"
-                        >
-                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                            qr_code
-                          </span>
-                          <span>Ver QR</span>
-                        </button>
-                        <a
-                          href={`${API_URL}/api/v1/public/tags/${pet.qr_code}/qr.3mf`}
-                          download={`QRCan-${pet.qr_code}.3mf`}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-warm-amber text-light-on-secondary-container text-xs font-semibold hover:bg-light-secondary-container"
                         >
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                             view_in_ar
                           </span>
-                          <span>3D (.3mf)</span>
-                        </a>
+                          <span>Preview 3D / QR</span>
+                        </button>
                         <a
                           href={`${PUBLIC_WEB_URL}/c/${pet.qr_code}`}
                           target="_blank"
@@ -730,80 +709,12 @@ export default function AdminPetsPage() {
         </form>
       </dialog>
 
-      {/* Native Modal Dialog: QR Code Preview & Download */}
-      <dialog
-        ref={qrDialogRef}
-        aria-labelledby="qr-preview-title"
-        className="w-full max-w-md rounded-xl p-6 border border-light-outline-variant bg-white text-light-on-surface shadow-xl"
-      >
-        {qrPet && (
-          <div className="flex flex-col items-center text-center gap-5">
-            <div className="w-full flex items-center justify-between">
-              <h1 id="qr-preview-title" className="font-headline text-lg font-bold text-atlantic-navy">
-                Chapa QR de {qrPet.name} {qrPet.surname}
-              </h1>
-              <button
-                type="button"
-                onClick={() => qrDialogRef.current?.close()}
-                aria-label="Cerrar vista previa QR"
-                className="w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  close
-                </span>
-              </button>
-            </div>
-
-            <div className="p-4 rounded-xl bg-light-surface border border-light-outline-variant flex flex-col items-center gap-3">
-              <QRCodeCanvas
-                id="qrcan-pet-qr-canvas"
-                value={`${PUBLIC_WEB_URL}/c/${qrPet.qr_code}`}
-                size={220}
-                fgColor="#0F2B46"
-                bgColor="#FFFFFF"
-                level="H"
-              />
-              <span className="font-code text-lg font-bold text-atlantic-navy tracking-wider">
-                {qrPet.qr_code}
-              </span>
-              <span className="text-xs text-light-on-surface-variant break-all">
-                {PUBLIC_WEB_URL}/c/{qrPet.qr_code}
-              </span>
-            </div>
-
-            <div className="w-full flex flex-col gap-2">
-              <a
-                href={`${API_URL}/api/v1/public/tags/${qrPet.qr_code}/qr.3mf`}
-                download={`QRCan-${qrPet.qr_code}.3mf`}
-                className="w-full min-h-[48px] rounded-md bg-warm-amber text-light-on-secondary-container font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-secondary-container"
-              >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  view_in_ar
-                </span>
-                <span>Descargar chapa 3D (.3mf)</span>
-              </a>
-              <button
-                type="button"
-                onClick={downloadQRPng}
-                className="w-full min-h-[48px] rounded-md bg-atlantic-navy text-white font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-primary"
-              >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  download
-                </span>
-                <span>Descargar QR en PNG</span>
-              </button>
-              <a
-                href={`${PUBLIC_WEB_URL}/c/${qrPet.qr_code}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full min-h-[44px] rounded-md border border-light-outline-variant text-atlantic-navy font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-surface-container-low"
-              >
-                <span>Probar perfil público</span>
-              </a>
-            </div>
-          </div>
-        )}
-      </dialog>
+      {/* Interactive 3D Preview & Multi-format Download Studio */}
+      <Tag3DStudioModal
+        code={studioPet?.qr_code ?? null}
+        petName={studioPet ? `${studioPet.name} ${studioPet.surname}`.trim() : undefined}
+        onClose={() => setStudioPet(null)}
+      />
     </AdminShell>
   );
 }

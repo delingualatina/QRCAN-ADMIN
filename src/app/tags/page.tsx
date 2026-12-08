@@ -2,7 +2,8 @@
 
 import { useEffect, useState, FormEvent } from "react";
 import { AdminShell } from "@/components/AdminShell";
-import { adminApi, API_URL, type QRTagItem } from "@/lib/api";
+import { Tag3DStudioModal } from "@/components/Tag3DStudioModal";
+import { adminApi, type QRTagItem } from "@/lib/api";
 
 export default function AdminTagsPage() {
   const [tags, setTags] = useState<QRTagItem[]>([]);
@@ -11,6 +12,7 @@ export default function AdminTagsPage() {
   const [batchPrefix, setBatchPrefix] = useState("QRC");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [studioTag, setStudioTag] = useState<QRTagItem | null>(null);
 
   async function loadTags(status = statusFilter) {
     try {
@@ -166,23 +168,16 @@ export default function AdminTagsPage() {
                     <td className="py-3 px-4">{t.pet_name || "—"}</td>
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex items-center gap-2">
-                        <a
-                          href={`${API_URL}/api/v1/public/tags/${t.code}/qr.3mf`}
-                          download={`QRCan-${t.code}.3mf`}
+                        <button
+                          type="button"
+                          onClick={() => setStudioTag(t)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-warm-amber text-light-on-secondary-container text-xs font-semibold hover:bg-light-secondary-container"
                         >
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                             view_in_ar
                           </span>
-                          <span>3D (.3mf)</span>
-                        </a>
-                        <a
-                          href={`${API_URL}/api/v1/public/tags/${t.code}/qr.png`}
-                          download={`QRCan-${t.code}.png`}
-                          className="px-3 py-1.5 rounded-md bg-light-surface-container text-atlantic-navy text-xs font-semibold"
-                        >
-                          PNG
-                        </a>
+                          <span>Preview 3D / Descargar</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => toggleStatus(t)}
@@ -206,6 +201,11 @@ export default function AdminTagsPage() {
           </div>
         </div>
       </div>
+      <Tag3DStudioModal
+        code={studioTag?.code ?? null}
+        petName={studioTag?.pet_name || undefined}
+        onClose={() => setStudioTag(null)}
+      />
     </AdminShell>
   );
 }
