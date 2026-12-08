@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, FormEvent, ChangeEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AdminShell } from "@/components/AdminShell";
-import { Tag3DStudioModal } from "@/components/Tag3DStudioModal";
 import { adminApi, PUBLIC_WEB_URL, type PetItem } from "@/lib/api";
 
 const ARGENTINA_PROVINCES = [
@@ -57,6 +58,7 @@ const EMPTY_FORM = {
 };
 
 export default function AdminPetsPage() {
+  const router = useRouter();
   const [pets, setPets] = useState<PetItem[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -69,9 +71,6 @@ export default function AdminPetsPage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
-
-  // 3D Studio modal state
-  const [studioPet, setStudioPet] = useState<PetItem | null>(null);
 
   async function loadPets(query = search) {
     setLoading(true);
@@ -133,7 +132,7 @@ export default function AdminPetsPage() {
   }
 
   function openQRModal(pet: PetItem) {
-    setStudioPet(pet);
+    router.push(`/studio/${encodeURIComponent(pet.qr_code)}?from=pets`);
   }
 
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
@@ -348,16 +347,15 @@ export default function AdminPetsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openQRModal(pet)}
+                        <Link
+                          href={`/studio/${encodeURIComponent(pet.qr_code)}?from=pets`}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-warm-amber text-light-on-secondary-container text-xs font-semibold hover:bg-light-secondary-container"
                         >
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                             view_in_ar
                           </span>
                           <span>Preview 3D / QR</span>
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => openEditModal(pet)}
@@ -774,13 +772,6 @@ export default function AdminPetsPage() {
         </form>
       </dialog>
 
-      {/* Interactive 3D Preview & Multi-format Download Studio */}
-      <Tag3DStudioModal
-        code={studioPet?.qr_code ?? null}
-        petName={studioPet ? studioPet.name : undefined}
-        petPhone={studioPet?.contact_phone || undefined}
-        onClose={() => setStudioPet(null)}
-      />
     </AdminShell>
   );
 }

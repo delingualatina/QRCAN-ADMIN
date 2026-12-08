@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, FormEvent } from "react";
+import Link from "next/link";
 import { AdminShell } from "@/components/AdminShell";
-import { Tag3DStudioModal } from "@/components/Tag3DStudioModal";
 import { adminApi, type QRTagItem } from "@/lib/api";
 
 export default function AdminTagsPage() {
@@ -15,7 +15,6 @@ export default function AdminTagsPage() {
   const [zipStyle, setZipStyle] = useState("round");
   const [zipSizeMM, setZipSizeMM] = useState(28);
   const [error, setError] = useState("");
-  const [studioTag, setStudioTag] = useState<QRTagItem | null>(null);
 
   async function loadTags(status = statusFilter) {
     try {
@@ -252,16 +251,15 @@ export default function AdminTagsPage() {
                     <td className="py-3 px-4">{t.pet_name || "—"}</td>
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setStudioTag(t)}
+                        <Link
+                          href={`/studio/${encodeURIComponent(t.code)}?from=tags`}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-warm-amber text-light-on-secondary-container text-xs font-semibold hover:bg-light-secondary-container"
                         >
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                             view_in_ar
                           </span>
                           <span>Preview 3D / Descargar</span>
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => toggleStatus(t)}
@@ -285,11 +283,6 @@ export default function AdminTagsPage() {
           </div>
         </div>
       </div>
-      <Tag3DStudioModal
-        code={studioTag?.code ?? null}
-        petName={studioTag?.pet_name || undefined}
-        onClose={() => setStudioTag(null)}
-      />
     </AdminShell>
   );
 }
