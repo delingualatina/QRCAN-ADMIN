@@ -62,8 +62,9 @@ export default function AdminPetsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Create modal state
+  // Create / Edit modal state
   const createDialogRef = useRef<HTMLDialogElement>(null);
+  const [editingPetId, setEditingPetId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -91,13 +92,44 @@ export default function AdminPetsPage() {
   }, []);
 
   function openCreateModal() {
+    setEditingPetId(null);
     setForm(EMPTY_FORM);
+    setFormError("");
+    createDialogRef.current?.showModal();
+  }
+
+  function openEditModal(pet: PetItem) {
+    setEditingPetId(pet.id);
+    setForm({
+      custom_code: pet.qr_code,
+      name: pet.name || "",
+      surname: pet.surname || "",
+      species: pet.species || "dog",
+      breed: pet.breed || "",
+      age: pet.age || "",
+      notes: pet.notes || "",
+      medical_info: pet.medical_info || "",
+      photo_url: pet.photo_url || "",
+      is_lost: pet.is_lost,
+      last_seen_location: pet.last_seen_location || "",
+      owner_first_name: pet.owner_first_name || "",
+      owner_last_name: pet.owner_last_name || "",
+      owner_address: pet.owner_address || "",
+      owner_city: pet.owner_city || "Mar del Plata",
+      owner_province: pet.owner_province || "Buenos Aires",
+      owner_email: pet.owner_email || "",
+      contact_phone: pet.contact_phone || "",
+      whatsapp: pet.whatsapp || pet.contact_phone || "",
+      alt_contact_name: pet.alt_contact_name || "",
+      alt_contact_phone: pet.alt_contact_phone || "",
+    });
     setFormError("");
     createDialogRef.current?.showModal();
   }
 
   function closeCreateModal() {
     createDialogRef.current?.close();
+    setEditingPetId(null);
   }
 
   function openQRModal(pet: PetItem) {
@@ -124,12 +156,27 @@ export default function AdminPetsPage() {
     setSubmitting(true);
     setFormError("");
     try {
-      const created = await adminApi.createQRWithPet(form);
-      closeCreateModal();
-      await loadPets();
-      openQRModal(created);
+      if (editingPetId) {
+        await adminApi.updatePet(editingPetId, {
+          ...form,
+          whatsapp: form.whatsapp || form.contact_phone,
+        });
+        closeCreateModal();
+        await loadPets();
+      } else {
+        const created = await adminApi.createQRWithPet(form);
+        closeCreateModal();
+        await loadPets();
+        openQRModal(created);
+      }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "No se pudo crear el QR y la mascota");
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : editingPetId
+          ? "No se pudo actualizar la mascota"
+          : "No se pudo crear el QR y la mascota"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -311,6 +358,17 @@ export default function AdminPetsPage() {
                           </span>
                           <span>Preview 3D / QR</span>
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(pet)}
+                          className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-light-outline-variant text-atlantic-navy hover:bg-light-surface-container-low"
+                          aria-label={`Editar foto y datos de ${pet.name}`}
+                          title="Editar foto y datos"
+                        >
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                            edit
+                          </span>
+                        </button>
                         <a
                           href={`${PUBLIC_WEB_URL}/c/${pet.qr_code}`}
                           target="_blank"
@@ -351,10 +409,12 @@ export default function AdminPetsPage() {
         <div className="p-6 border-b border-light-outline-variant flex items-center justify-between gap-4 sticky top-0 bg-white z-10">
           <div>
             <h1 id="create-pet-title" className="font-headline text-xl font-bold text-atlantic-navy">
-              Crear código QR + Mascota
+              {editingPetId ? `Editar mascota y foto (${form.custom_code})` : "Crear código QR + Mascota"}
             </h1>
             <p className="text-xs text-light-on-surface-variant">
-              Genera la chapa QR activa vinculada a un perro o gato con foto y datos del dueño.
+              {editingPetId
+                ? "Actualizá la foto, los datos de la mascota o el contacto del dueño."
+                : "Genera la chapa QR activa vinculada a un perro o gato con foto y datos del dueño."}
             </p>
           </div>
           <button
@@ -506,15 +566,16 @@ export default function AdminPetsPage() {
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="custom-code" className="text-xs font-semibold">
-                Código QR (opcional)
+                Código QR {editingPetId ? "(fijo)" : "(opcional)"}
               </label>
               <input
                 id="custom-code"
                 type="text"
+                disabled={Boolean(editingPetId)}
                 value={form.custom_code}
                 onChange={(e) => setForm((p) => ({ ...p, custom_code: e.target.value.toUpperCase() }))}
                 placeholder="Auto (MDQ...)"
-                className="min-h-[48px] px-3.5 rounded-md border border-light-outline-variant font-code uppercase"
+                className="min-h-[48px] px-3.5 rounded-md border border-light-outline-variant font-code uppercase disabled:bg-light-surface"
               />
             </div>
           </div>
@@ -703,7 +764,11 @@ export default function AdminPetsPage() {
               disabled={submitting || uploadingPhoto}
               className="min-h-[48px] px-6 rounded-md bg-atlantic-navy text-white font-semibold text-sm hover:bg-light-primary disabled:opacity-60"
             >
-              {submitting ? "Creando QR..." : "Crear QR y guardar mascota"}
+              {submitting
+                ? "Guardando..."
+                : editingPetId
+                ? "Guardar cambios"
+                : "Crear QR y guardar mascota"}
             </button>
           </div>
         </form>
