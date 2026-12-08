@@ -95,6 +95,19 @@ export interface PetItem {
   created_at: string;
 }
 
+export interface StorageFileItem {
+  name: string;
+  url: string;
+  size: number;
+  created_at: string;
+}
+
+export interface StorageOverview {
+  provider: "supabase" | "local";
+  bucket: string;
+  files: StorageFileItem[];
+}
+
 export interface SightingItem {
   id: string;
   pet_id: string;
@@ -163,6 +176,11 @@ export const adminApi = {
       method: "DELETE",
     }),
   listSightings: () => apiFetch<{ sightings: SightingItem[] }>("/api/v1/admin/sightings"),
+  listStorage: () => apiFetch<StorageOverview>("/api/v1/admin/storage"),
+  deleteStorageFile: (name: string) =>
+    apiFetch<{ status: string }>(`/api/v1/admin/storage?name=${encodeURIComponent(name)}`, {
+      method: "DELETE",
+    }),
   uploadPetPhoto: async (file: File): Promise<string> => {
     const form = new FormData();
     form.append("file", file);

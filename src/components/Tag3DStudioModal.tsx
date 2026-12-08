@@ -33,6 +33,16 @@ const QR_COLOR_PRESETS = [
   { hex: "#D97706", label: "Ámbar" },
 ];
 
+const FRAME_COLOR_PRESETS = [
+  { hex: "#FFFFFF", label: "Blanco" },
+  { hex: "#F59E0B", label: "Ámbar" },
+  { hex: "#0F2B46", label: "Azul Marino" },
+  { hex: "#EC4899", label: "Rosa" },
+  { hex: "#0EA5E9", label: "Celeste" },
+  { hex: "#10B981", label: "Verde" },
+  { hex: "#1E293B", label: "Negro Mate" },
+];
+
 export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStudioModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -40,6 +50,9 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
 
   const [style, setStyle] = useState<Tag3DStyle>("round");
   const [qrColor, setQrColor] = useState("#000000");
+  const [frameColor, setFrameColor] = useState("#FFFFFF");
+  const [sizeMM, setSizeMM] = useState(38);
+  const [qrScale, setQrScale] = useState(1.0);
   const [showCode, setShowCode] = useState(true);
   const [backName, setBackName] = useState(petName || "");
   const [backPhone, setBackPhone] = useState(petPhone || "");
@@ -314,7 +327,7 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
 
     // 1. Draw Base Frame + Keyring Loop (for all styles except qr_only)
     if (style !== "qr_only") {
-      drawExtrudedPoly(circlePts(0, loopY, 5.0, 24), -1.2, 1.2, "#FFFFFF", "#CBD5E1", "#94A3B8");
+      drawExtrudedPoly(circlePts(0, loopY, 5.0, 24), -1.2, 1.2, frameColor, "#94A3B8", "#64748B");
       const holeProj = circlePts(0, loopY, 2.4, 20).map(([x, y]) =>
         project(x, y, isShowingBack ? -1.25 : 1.25)
       );
@@ -323,19 +336,19 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
       holeProj.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = "#94A3B8";
+      ctx.strokeStyle = "#64748B";
       ctx.lineWidth = 1;
       ctx.stroke();
 
       for (const poly of getStylePolygons(style)) {
-        drawExtrudedPoly(poly, -1.2, 1.2, "#FFFFFF", "#CBD5E1", "#94A3B8");
+        drawExtrudedPoly(poly, -1.2, 1.2, frameColor, "#94A3B8", "#64748B");
       }
     }
 
     // 2. Draw Front QR + Small Readable Code (when facing front or qr_only)
     if (qrMatrix.length > 0 && (!isShowingBack || style === "qr_only")) {
       const n = qrMatrix.length;
-      const qrSize =
+      const baseQrSize =
         style === "qr_only"
           ? 28.0
           : style === "square"
@@ -343,6 +356,7 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
           : style === "bone" || style === "bow"
           ? 19.5
           : 22.0;
+      const qrSize = baseQrSize * qrScale;
       const qrCenterY = style === "qr_only" ? 0 : style === "house" ? -1.0 : 1.4;
       const cell = qrSize / n;
       const half = qrSize / 2;
@@ -420,7 +434,7 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
       }
       ctx.restore();
     }
-  }, [code, style, qrColor, showCode, backName, backPhone, rotX, rotY, qrMatrix]);
+  }, [code, style, qrColor, frameColor, qrScale, showCode, backName, backPhone, rotX, rotY, qrMatrix]);
 
   if (!code) return null;
 
@@ -428,6 +442,9 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
   const queryParams = new URLSearchParams({
     style,
     color: qrColor.replace("#", ""),
+    frame_color: frameColor.replace("#", ""),
+    size_mm: String(sizeMM),
+    qr_scale: qrScale.toFixed(2),
     show_code: showCode ? "true" : "false",
   });
   if (backName.trim()) queryParams.set("name", backName.trim());
@@ -550,8 +567,38 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
           </div>
         </div>
 
-        {/* Customization Controls: QR Color + Small Front Code + Back Name & Phone */}
+        {/* Customization Controls: Frame Color + QR Color + Sizes + Back Name & Phone */}
         <div className="flex flex-col gap-3 p-3.5 rounded-lg bg-light-surface border border-light-outline-variant">
+          {style !== "qr_only" && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-light-on-surface">Color del marco / base:</span>
+              <div className="flex flex-wrap items-center gap-2">
+                {FRAME_COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    onClick={() => setFrameColor(preset.hex)}
+                    aria-label={preset.label}
+                    title={preset.label}
+                    className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                      frameColor.toLowerCase() === preset.hex.toLowerCase()
+                        ? "border-warm-amber scale-110"
+                        : "border-light-outline-variant"
+                    }`}
+                    style={{ backgroundColor: preset.hex }}
+                  />
+                ))}
+                <input
+                  type="color"
+                  value={frameColor}
+                  onChange={(e) => setFrameColor(e.target.value)}
+                  aria-label="Color personalizado del marco"
+                  className="w-6 h-6 rounded cursor-pointer border border-light-outline-variant p-0"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold text-light-on-surface">Color del QR y texto:</span>
             <div className="flex flex-wrap items-center gap-2">
@@ -574,8 +621,61 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
                 type="color"
                 value={qrColor}
                 onChange={(e) => setQrColor(e.target.value)}
-                aria-label="Color personalizado"
+                aria-label="Color personalizado del QR"
                 className="w-6 h-6 rounded cursor-pointer border border-light-outline-variant p-0"
+              />
+            </div>
+          </div>
+
+          {/* Size Controls (Overall Tag Size + Relative QR Size) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-light-on-surface-variant">
+                <label htmlFor="tag-size-mm">Tamaño de chapa: {sizeMM} mm</label>
+                <div className="flex gap-1">
+                  {[
+                    { l: "S", v: 30 },
+                    { l: "M", v: 38 },
+                    { l: "L", v: 46 },
+                  ].map((sz) => (
+                    <button
+                      key={sz.l}
+                      type="button"
+                      onClick={() => setSizeMM(sz.v)}
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                        sizeMM === sz.v ? "bg-atlantic-navy text-white" : "bg-white border border-light-outline-variant"
+                      }`}
+                    >
+                      {sz.l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <input
+                id="tag-size-mm"
+                type="range"
+                min={26}
+                max={56}
+                step={2}
+                value={sizeMM}
+                onChange={(e) => setSizeMM(Number(e.target.value))}
+                className="w-full accent-atlantic-navy"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="qr-scale-range" className="text-[11px] font-semibold text-light-on-surface-variant">
+                Tamaño del QR: {Math.round(qrScale * 100)}%
+              </label>
+              <input
+                id="qr-scale-range"
+                type="range"
+                min={0.75}
+                max={1.15}
+                step={0.05}
+                value={qrScale}
+                onChange={(e) => setQrScale(Number(e.target.value))}
+                className="w-full accent-atlantic-navy"
               />
             </div>
           </div>

@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: "/pets", label: "Mascotas y QR", icon: "pets" },
   { href: "/tags", label: "Lotes QR", icon: "qr_code_2" },
   { href: "/sightings", label: "Alertas GPS", icon: "location_on" },
+  { href: "/storage", label: "Storage", icon: "cloud_upload" },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -91,7 +92,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Nav */}
         <nav
           aria-label="Navegación móvil"
-          className="md:hidden border-t border-white/10 px-2 py-2 grid grid-cols-4 gap-1"
+          className="md:hidden border-t border-white/10 px-2 py-2 grid grid-cols-5 gap-1"
         >
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href;
