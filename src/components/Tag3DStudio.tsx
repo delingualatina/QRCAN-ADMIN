@@ -242,9 +242,6 @@ export function Tag3DStudio({
         case "round":
           return [circlePts(0, 0, 21, 48)];
         case "cat":
-        case "cat_whiskers":
-        case "cat_heart":
-        case "cat_full":
           return [
             [
               [-15.5, 9],
@@ -258,6 +255,48 @@ export function Tag3DStudio({
             ],
             circlePts(0, 0, 20, 48),
           ];
+        case "cat_whiskers":
+          return [
+            [[-16, 8], [-5, 15.5], [-15, 24.5]],
+            [[5, 15.5], [16, 8], [15, 24.5]],
+            [[-26, 2], [-16, 0.5], [-16, -1.2], [-26, 0.2]],
+            [[-27, -3.5], [-16, -3], [-16, -4.7], [-27, -5.2]],
+            [[-25, -9], [-15, -6.5], [-15, -8.2], [-25, -10.7]],
+            [[16, 0.5], [26, 2], [26, 0.2], [16, -1.2]],
+            [[16, -3], [27, -3.5], [27, -5.2], [16, -4.7]],
+            [[15, -6.5], [25, -9], [25, -10.7], [15, -8.2]],
+            ellipsePts(0, -1, 19.5, 17, 0, 48),
+          ];
+        case "cat_heart": {
+          const heart: [number, number][] = [];
+          for (let i = 0; i < 48; i++) {
+            const t = (2 * Math.PI * i) / 48;
+            const hx = 16 * Math.pow(Math.sin(t), 3) * 1.32;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 1.25 - 1;
+            heart.push([hx, hy]);
+          }
+          return [
+            [[-19, 10], [-9, 16], [-18, 26]],
+            [[9, 16], [19, 10], [18, 26]],
+            heart,
+            circlePts(13, -7, 5.5, 20),
+            circlePts(9, -1, 2.3, 14),
+            circlePts(13.5, 0.5, 2.3, 14),
+            circlePts(17.5, -1.5, 2.3, 14),
+          ];
+        }
+        case "cat_full":
+          return [
+            [[-21, 7], [-14, 11], [-20, 18]],
+            [[-12, 11], [-6, 7], [-7, 18]],
+            circlePts(-13.5, 4, 9.5, 32),
+            ellipsePts(2, -3, 15.5, 10.5, 0, 36),
+            [[-10, -16], [-5, -16], [-5, -7], [-10, -7]],
+            [[-2, -16], [3, -16], [3, -7], [-2, -7]],
+            [[8, -16], [13, -16], [13, -7], [8, -7]],
+            circlePts(19.5, 7, 6.2, 24),
+            [[13, -1], [21, 2], [19, 5], [12, 2]],
+          ];
         case "dog":
           return [
             ellipsePts(-19.5, -2, 6.2, 12.5, 0.25, 28),
@@ -266,17 +305,32 @@ export function Tag3DStudio({
           ];
         case "paw":
         case "paw_plaque":
-        case "paw_cute":
-        case "paw_ring":
           return [
             ellipsePts(-16.5, 13, 6.2, 7.6, 0.35, 24),
             ellipsePts(-6, 20.5, 6.0, 7.8, 0.12, 24),
             ellipsePts(6, 20.5, 6.0, 7.8, -0.12, 24),
             ellipsePts(16.5, 13, 6.2, 7.6, -0.35, 24),
-            ellipsePts(0, 0, 19.5, 17.5, 0, 44),
+            ellipsePts(0, -1, 19.5, 17.0, 0, 44),
+          ];
+        case "paw_cute":
+          return [
+            ellipsePts(-15.5, 11, 5.8, 7.0, 0.38, 24),
+            ellipsePts(-5.5, 18.5, 5.8, 7.5, 0.14, 24),
+            ellipsePts(5.5, 18.5, 5.8, 7.5, -0.14, 24),
+            ellipsePts(15.5, 11, 5.8, 7.0, -0.38, 24),
+            ellipsePts(0, -3, 18.0, 15.5, 0, 44),
+          ];
+        case "paw_ring":
+          return [
+            ellipsePts(-14.5, 9, 7.5, 8.5, 0.3, 24),
+            ellipsePts(-5.5, 17.5, 7.2, 8.8, 0.1, 24),
+            ellipsePts(5.5, 17.5, 7.2, 8.8, -0.1, 24),
+            ellipsePts(14.5, 9, 7.5, 8.5, -0.3, 24),
+            ellipsePts(-7, -11, 10.5, 10.0, 0, 28),
+            ellipsePts(7, -11, 10.5, 10.0, 0, 28),
+            ellipsePts(0, -2, 18.5, 16.5, 0, 44),
           ];
         case "bone":
-        case "bone_classic":
         case "bone_bevel":
           return [
             circlePts(-18, -7, 9, 28),
@@ -288,6 +342,19 @@ export function Tag3DStudio({
               [18, -13],
               [18, 13],
               [-18, 13],
+            ],
+          ];
+        case "bone_classic":
+          return [
+            circlePts(-23, -5.5, 7.0, 28),
+            circlePts(-23, 5.5, 7.0, 28),
+            circlePts(23, -5.5, 7.0, 28),
+            circlePts(23, 5.5, 7.0, 28),
+            [
+              [-23, -8.5],
+              [23, -8.5],
+              [23, 8.5],
+              [-23, 8.5],
             ],
           ];
         case "bow":
