@@ -404,24 +404,47 @@ export function Tag3DStudio({
       }
     };
 
-    const loopY =
-      style === "round"
-        ? 23.6
-        : style === "cat" || style === "dog"
-        ? 22.6
-        : style === "paw"
-        ? 27.5
-        : style === "house"
-        ? 27.6
-        : style === "bone"
-        ? 15.6
-        : style === "bow"
-        ? 16.6
-        : 20.6;
+    const getLayout = (st: Tag3DStyle) => {
+      switch (st) {
+        case "round":
+          return { loopX: 0, loopY: 23.2, qrX: 0, qrY: 1.4, qrSize: 21.0 };
+        case "square":
+          return { loopX: 0, loopY: 20.2, qrX: 0, qrY: 1.4, qrSize: 23.5 };
+        case "cat":
+        case "dog":
+          return { loopX: 0, loopY: 22.0, qrX: 0, qrY: 1.2, qrSize: 20.5 };
+        case "paw":
+          return { loopX: 0, loopY: 25.2, qrX: 0, qrY: -1.5, qrSize: 18.5 };
+        case "paw_plaque":
+          return { loopX: 0, loopY: 25.2, qrX: 0, qrY: -3.0, qrSize: 16.0 };
+        case "paw_cute":
+          return { loopX: 0, loopY: 23.2, qrX: 0, qrY: -4.2, qrSize: 15.2 };
+        case "paw_ring":
+          return { loopX: 0, loopY: 23.2, qrX: 0, qrY: -2.5, qrSize: 18.0 };
+        case "bone":
+        case "bone_bevel":
+          return { loopX: 0, loopY: 15.2, qrX: 0, qrY: 1.0, qrSize: 17.5 };
+        case "bone_classic":
+          return { loopX: 0, loopY: 10.6, qrX: 0, qrY: 0.8, qrSize: 11.2 };
+        case "cat_heart":
+          return { loopX: 0, loopY: 15.0, qrX: -2.2, qrY: 1.2, qrSize: 16.5 };
+        case "cat_whiskers":
+          return { loopX: 0, loopY: 17.6, qrX: 0, qrY: -1.5, qrSize: 16.5 };
+        case "cat_full":
+          return { loopX: 2.0, loopY: 9.0, qrX: 2.5, qrY: -2.2, qrSize: 11.5 };
+        case "bow":
+          return { loopX: 0, loopY: 16.0, qrX: 0, qrY: 1.0, qrSize: 18.0 };
+        case "house":
+          return { loopX: 0, loopY: 26.5, qrX: 0, qrY: -1.5, qrSize: 20.5 };
+        default:
+          return { loopX: 0, loopY: 20.2, qrX: 0, qrY: 0, qrSize: 26.0 };
+      }
+    };
+    const layout = getLayout(style);
 
     if (style !== "qr_only") {
-      drawExtrudedPoly(circlePts(0, loopY, 5.0, 24), -1.2, 1.2, frameColor, "#94A3B8", "#64748B");
-      const holeProj = circlePts(0, loopY, 2.4, 20).map(([x, y]) =>
+      drawExtrudedPoly(circlePts(layout.loopX, layout.loopY, 4.6, 24), -1.2, 1.2, frameColor, "#94A3B8", "#64748B");
+      const holeProj = circlePts(layout.loopX, layout.loopY, 2.2, 20).map(([x, y]) =>
         project(x, y, isShowingBack ? -1.25 : 1.25)
       );
       ctx.fillStyle = "#E7EEFF";
@@ -440,16 +463,10 @@ export function Tag3DStudio({
 
     if (qrMatrix.length > 0 && (!isShowingBack || style === "qr_only")) {
       const n = qrMatrix.length;
-      const baseQrSize =
-        style === "qr_only"
-          ? 28.0
-          : style === "square"
-          ? 25.5
-          : style === "bone" || style === "bow"
-          ? 19.5
-          : 22.0;
+      const baseQrSize = style === "qr_only" ? 28.0 : layout.qrSize;
       const qrSize = baseQrSize * qrScale;
-      const qrCenterY = style === "qr_only" ? 0 : style === "house" ? -1.0 : 1.4;
+      const qrCenterX = style === "qr_only" ? 0 : layout.qrX;
+      const qrCenterY = style === "qr_only" ? 0 : layout.qrY;
       const cell = qrSize / n;
       const half = qrSize / 2;
       const zBottom = style === "qr_only" ? -0.5 : 1.2;
@@ -458,7 +475,7 @@ export function Tag3DStudio({
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
           if (!qrMatrix[r][c]) continue;
-          const x0 = -half + c * cell;
+          const x0 = qrCenterX - half + c * cell;
           const x1 = x0 + cell;
           const y1 = qrCenterY + half - r * cell;
           const y0 = y1 - cell;
@@ -491,7 +508,7 @@ export function Tag3DStudio({
       }
 
       if (style !== "qr_only" && showCode) {
-        const labelPt = project(0, qrCenterY - half - 2.4, 2.05);
+        const labelPt = project(qrCenterX, qrCenterY - half - 2.1, 2.05);
         ctx.save();
         ctx.fillStyle = qrColor;
         ctx.font = '700 13px "Red Hat Mono", monospace';
@@ -763,7 +780,7 @@ export function Tag3DStudio({
                 <input
                   id="qr-scale-range"
                   type="range"
-                  min={0.75}
+                  min={0.5}
                   max={1.15}
                   step={0.05}
                   value={qrScale}
@@ -772,6 +789,28 @@ export function Tag3DStudio({
                 />
               </div>
             </div>
+
+            {(() => {
+              const estQrMM = Math.round(sizeMM * 0.48 * qrScale * 10) / 10;
+              const estModuleMM = Math.round((estQrMM / 29) * 100) / 100;
+              const isTight = estModuleMM < 0.4;
+              return (
+                <div
+                  className={`text-[11px] px-3 py-2 rounded-lg border flex items-center justify-between gap-2 ${
+                    isTight
+                      ? "bg-amber-50 border-amber-200 text-amber-900"
+                      : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                  }`}
+                >
+                  <span>
+                    QR estimado: <strong>{estQrMM} mm</strong> · Píxel: <strong>{estModuleMM} mm</strong>
+                  </span>
+                  <span className="font-semibold">
+                    {isTight ? "⚠️ Usar boquilla 0.2 mm o agrandar chapa" : "✓ Óptimo boquilla 0.4 mm"}
+                  </span>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Colors */}
