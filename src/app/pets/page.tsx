@@ -712,7 +712,8 @@ export default function AdminPetsPage() {
       {/* Interactive 3D Preview & Multi-format Download Studio */}
       <Tag3DStudioModal
         code={studioPet?.qr_code ?? null}
-        petName={studioPet ? `${studioPet.name} ${studioPet.surname}`.trim() : undefined}
+        petName={studioPet ? studioPet.name : undefined}
+        petPhone={studioPet?.contact_phone || undefined}
         onClose={() => setStudioPet(null)}
       />
     </AdminShell>

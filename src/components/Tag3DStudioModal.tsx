@@ -4,19 +4,24 @@ import { useEffect, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { API_URL, PUBLIC_WEB_URL } from "@/lib/api";
 
-export type Tag3DStyle = "round" | "square" | "bone" | "qr_only";
+export type Tag3DStyle = "round" | "square" | "bone" | "cat" | "dog" | "bow" | "house" | "qr_only";
 
 interface Tag3DStudioModalProps {
   code: string | null;
   petName?: string;
+  petPhone?: string;
   onClose: () => void;
 }
 
 const STYLE_OPTIONS: { id: Tag3DStyle; label: string; dims: string }[] = [
-  { id: "round", label: "Medalla Redonda", dims: "Ø 40 × 3.2 mm" },
-  { id: "square", label: "Chapa Cuadrada", dims: "34 × 34 × 3.2 mm" },
-  { id: "bone", label: "Huesito", dims: "54 × 30 × 3.2 mm" },
-  { id: "qr_only", label: "Solo QR (Sin marco)", dims: "28 × 28 × 1.0 mm" },
+  { id: "round", label: "Redonda", dims: "Ø 42 mm" },
+  { id: "square", label: "Cuadrada", dims: "36×36 mm" },
+  { id: "bone", label: "Huesito", dims: "56×32 mm" },
+  { id: "cat", label: "Gato", dims: "Orejas gato" },
+  { id: "dog", label: "Perro", dims: "Orejas perro" },
+  { id: "bow", label: "Moño", dims: "Corbatín" },
+  { id: "house", label: "Casita", dims: "Techo casa" },
+  { id: "qr_only", label: "Solo QR", dims: "Sin marco" },
 ];
 
 const QR_COLOR_PRESETS = [
@@ -27,21 +32,30 @@ const QR_COLOR_PRESETS = [
   { hex: "#D97706", label: "Ámbar" },
 ];
 
-export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalProps) {
+export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStudioModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const qrSourceRef = useRef<HTMLDivElement>(null);
 
   const [style, setStyle] = useState<Tag3DStyle>("round");
   const [qrColor, setQrColor] = useState("#000000");
-  const [rotY, setRotY] = useState(-0.42);
-  const [rotX, setRotX] = useState(0.58);
-  const [autoSpin, setAutoSpin] = useState(true);
+  const [showCode, setShowCode] = useState(true);
+  const [backName, setBackName] = useState(petName || "");
+  const [backPhone, setBackPhone] = useState(petPhone || "");
+
+  const [rotY, setRotY] = useState(-0.35);
+  const [rotX, setRotX] = useState(0.45);
+  const [autoSpin, setAutoSpin] = useState(false);
   const [dragging, setDragging] = useState(false);
   const lastPointer = useRef({ x: 0, y: 0 });
   const [qrMatrix, setQrMatrix] = useState<boolean[][]>([]);
 
   const targetUrl = code ? `${PUBLIC_WEB_URL}/c/${code}` : "";
+
+  useEffect(() => {
+    setBackName(petName || "");
+    setBackPhone(petPhone || "");
+  }, [code, petName, petPhone]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -64,8 +78,6 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
 
       const size = qrCanvas.width;
       const img = ctx.getImageData(0, 0, size, size).data;
-
-      // Sample onto a clean 29x29 grid for fast, crisp 3D preview extrusion
       const grid = 29;
       const mat: boolean[][] = [];
       for (let r = 0; r < grid; r++) {
@@ -84,7 +96,6 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
     return () => clearTimeout(timer);
   }, [code]);
 
-  // Gentle auto-turntable animation
   useEffect(() => {
     if (!code || !autoSpin || dragging) return;
     let raf = 0;
@@ -92,14 +103,14 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
     const tick = (now: number) => {
       const dt = (now - prev) / 1000;
       prev = now;
-      setRotY((y) => y + dt * 0.45);
+      setRotY((y) => y + dt * 0.55);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [code, autoSpin, dragging]);
 
-  // Draw interactive 3D tag preview on canvas
+  // Render interactive 3D tag preview (front QR + small code AND back name/phone)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !code) return;
@@ -110,7 +121,6 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle studio gradient background
     const bg = ctx.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, "#E7EEFF");
     bg.addColorStop(1, "#F8FAFC");
@@ -121,13 +131,13 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
     const sinY = Math.sin(rotY);
     const cosX = Math.cos(rotX);
     const sinX = Math.sin(rotX);
+    const isShowingBack = cosY < 0;
 
-    const scale = style === "bone" ? 5.2 : 5.8;
+    const scale = style === "bone" || style === "bow" || style === "dog" ? 4.8 : 5.4;
     const cx = w / 2;
     const cy = h / 2 + 10;
 
     const project = (x: number, y: number, z: number) => {
-      // Rotate around Y then X
       const x1 = x * cosY - z * sinY;
       const z1 = x * sinY + z * cosY;
       const y2 = y * cosX - z1 * sinX;
@@ -136,48 +146,28 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
       return { x: cx + x1 * scale * persp, y: cy - y2 * scale * persp, z: z2 };
     };
 
-    // Build 2D base silhouette points (in mm centered at 0,0)
-    const getOutline = (st: Tag3DStyle): [number, number][] => {
-      const pts: [number, number][] = [];
-      if (st === "round") {
-        const segs = 40;
-        for (let i = 0; i < segs; i++) {
-          const a = (2 * Math.PI * i) / segs;
-          pts.push([20 * Math.cos(a), 20 * Math.sin(a)]);
-        }
-      } else if (st === "bone") {
-        // Clean bone contour
-        const lobes: [number, number, number, number, number][] = [
-          [17, 6.5, 8.2, -0.35 * Math.PI, 0.78 * Math.PI],
-          [-17, 6.5, 8.2, 0.22 * Math.PI, 1.35 * Math.PI],
-          [-17, -6.5, 8.2, 0.65 * Math.PI, 1.78 * Math.PI],
-          [17, -6.5, 8.2, 1.22 * Math.PI, 2.35 * Math.PI],
-        ];
-        for (const [lx, ly, lr, a0, a1] of lobes) {
-          const steps = 10;
-          for (let i = 0; i <= steps; i++) {
-            const a = a0 + ((a1 - a0) * i) / steps;
-            pts.push([lx + lr * Math.cos(a), ly + lr * Math.sin(a)]);
-          }
-        }
-      } else {
-        // Rounded square 34x34
-        const half = 17;
-        const r = 3;
-        const corners: [number, number, number, number][] = [
-          [half - r, half - r, 0, Math.PI / 2],
-          [-half + r, half - r, Math.PI / 2, Math.PI],
-          [-half + r, -half + r, Math.PI, 1.5 * Math.PI],
-          [half - r, -half + r, 1.5 * Math.PI, 2 * Math.PI],
-        ];
-        for (const [kx, ky, a0, a1] of corners) {
-          for (let i = 0; i <= 5; i++) {
-            const a = a0 + ((a1 - a0) * i) / 5;
-            pts.push([kx + r * Math.cos(a), ky + r * Math.sin(a)]);
-          }
-        }
-      }
-      return pts;
+    const circlePts = (ox: number, oy: number, r: number, segs = 36): [number, number][] =>
+      Array.from({ length: segs }, (_, i) => {
+        const a = (2 * Math.PI * i) / segs;
+        return [ox + r * Math.cos(a), oy + r * Math.sin(a)];
+      });
+
+    const ellipsePts = (
+      ox: number,
+      oy: number,
+      rx: number,
+      ry: number,
+      rot: number,
+      segs = 24
+    ): [number, number][] => {
+      const cr = Math.cos(rot);
+      const sr = Math.sin(rot);
+      return Array.from({ length: segs }, (_, i) => {
+        const a = (2 * Math.PI * i) / segs;
+        const lx = rx * Math.cos(a);
+        const ly = ry * Math.sin(a);
+        return [ox + lx * cr - ly * sr, oy + lx * sr + ly * cr];
+      });
     };
 
     const drawExtrudedPoly = (
@@ -188,14 +178,10 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
       sideColor: string,
       strokeColor: string
     ) => {
-      // Draw bottom shadow
       const botProj = pts.map(([x, y]) => project(x, y, zBot));
       const topProj = pts.map(([x, y]) => project(x, y, zTop));
 
-      // Side walls
       ctx.fillStyle = sideColor;
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = 0.6;
       for (let i = 0; i < pts.length; i++) {
         const n = (i + 1) % pts.length;
         ctx.beginPath();
@@ -207,30 +193,120 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
         ctx.fill();
       }
 
-      // Top face
+      const faceProj = isShowingBack ? botProj : topProj;
       ctx.fillStyle = topColor;
       ctx.beginPath();
-      topProj.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      faceProj.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = 1.1;
+      ctx.lineWidth = 1.0;
       ctx.stroke();
     };
 
-    // Draw base + top keyring loop only when not qr_only
-    if (style !== "qr_only") {
-      const loopY = style === "round" ? 22.6 : style === "bone" ? 14.8 : 19.6;
-      const outerLoop: [number, number][] = [];
-      const innerLoop: [number, number][] = [];
-      for (let i = 0; i < 24; i++) {
-        const a = (2 * Math.PI * i) / 24;
-        outerLoop.push([5.0 * Math.cos(a), loopY + 5.0 * Math.sin(a)]);
-        innerLoop.push([2.4 * Math.cos(a), loopY + 2.4 * Math.sin(a)]);
+    const getStylePolygons = (st: Tag3DStyle): [number, number][][] => {
+      switch (st) {
+        case "round":
+          return [circlePts(0, 0, 21, 44)];
+        case "cat":
+          return [
+            [
+              [-15.5, 9],
+              [-5.5, 16.5],
+              [-14.5, 25],
+            ],
+            [
+              [5.5, 16.5],
+              [15.5, 9],
+              [14.5, 25],
+            ],
+            circlePts(0, 0, 20, 44),
+          ];
+        case "dog":
+          return [
+            ellipsePts(-19.5, -2, 6.2, 12.5, 0.25, 24),
+            ellipsePts(19.5, -2, 6.2, 12.5, -0.25, 24),
+            circlePts(0, 0, 20, 44),
+          ];
+        case "bone":
+          return [
+            circlePts(-18, -7, 9, 24),
+            circlePts(-18, 7, 9, 24),
+            circlePts(18, -7, 9, 24),
+            circlePts(18, 7, 9, 24),
+            [
+              [-18, -13],
+              [18, -13],
+              [18, 13],
+              [-18, 13],
+            ],
+          ];
+        case "bow":
+          return [
+            [
+              [-26, -13.5],
+              [-3, -7.5],
+              [-3, 7.5],
+              [-26, 13.5],
+            ],
+            [
+              [3, -7.5],
+              [26, -13.5],
+              [26, 13.5],
+              [3, 7.5],
+            ],
+            [
+              [-13, -14],
+              [13, -14],
+              [13, 14],
+              [-13, 14],
+            ],
+          ];
+        case "house":
+          return [
+            [
+              [-20, 9.5],
+              [20, 9.5],
+              [0, 25.5],
+            ],
+            [
+              [-17, -17.5],
+              [17, -17.5],
+              [17, 10.5],
+              [-17, 10.5],
+            ],
+          ];
+        default: // square
+          return [
+            [
+              [-18, -18],
+              [18, -18],
+              [18, 18],
+              [-18, 18],
+            ],
+          ];
       }
-      drawExtrudedPoly(outerLoop, -1.2, 1.2, "#FFFFFF", "#CBD5E1", "#94A3B8");
-      // Punch hole visually
-      const holeProj = innerLoop.map(([x, y]) => project(x, y, 1.25));
+    };
+
+    const loopY =
+      style === "round"
+        ? 23.6
+        : style === "cat" || style === "dog"
+        ? 22.6
+        : style === "house"
+        ? 27.6
+        : style === "bone"
+        ? 15.6
+        : style === "bow"
+        ? 16.6
+        : 20.6;
+
+    // 1. Draw Base Frame + Keyring Loop (for all styles except qr_only)
+    if (style !== "qr_only") {
+      drawExtrudedPoly(circlePts(0, loopY, 5.0, 24), -1.2, 1.2, "#FFFFFF", "#CBD5E1", "#94A3B8");
+      const holeProj = circlePts(0, loopY, 2.4, 20).map(([x, y]) =>
+        project(x, y, isShowingBack ? -1.25 : 1.25)
+      );
       ctx.fillStyle = "#E7EEFF";
       ctx.beginPath();
       holeProj.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
@@ -240,16 +316,23 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Draw main base plate
-      const outline = getOutline(style);
-      drawExtrudedPoly(outline, -1.2, 1.2, "#FFFFFF", "#CBD5E1", "#94A3B8");
+      for (const poly of getStylePolygons(style)) {
+        drawExtrudedPoly(poly, -1.2, 1.2, "#FFFFFF", "#CBD5E1", "#94A3B8");
+      }
     }
 
-    // Draw raised QR relief modules on +Z face
-    const frontNormalZ = cosX * cosY;
-    if (qrMatrix.length > 0 && (style === "qr_only" || frontNormalZ > -0.1)) {
+    // 2. Draw Front QR + Small Readable Code (when facing front or qr_only)
+    if (qrMatrix.length > 0 && (!isShowingBack || style === "qr_only")) {
       const n = qrMatrix.length;
-      const qrSize = style === "round" ? 22.5 : style === "bone" ? 19.5 : style === "qr_only" ? 28.0 : 26.5;
+      const qrSize =
+        style === "qr_only"
+          ? 28.0
+          : style === "square"
+          ? 25.5
+          : style === "bone" || style === "bow"
+          ? 19.5
+          : 22.0;
+      const qrCenterY = style === "qr_only" ? 0 : style === "house" ? -1.0 : 1.4;
       const cell = qrSize / n;
       const half = qrSize / 2;
       const zBottom = style === "qr_only" ? -0.5 : 1.2;
@@ -260,7 +343,7 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
           if (!qrMatrix[r][c]) continue;
           const x0 = -half + c * cell;
           const x1 = x0 + cell;
-          const y1 = half - r * cell;
+          const y1 = qrCenterY + half - r * cell;
           const y0 = y1 - cell;
 
           const p0 = project(x0, y0, zTop);
@@ -268,7 +351,6 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
           const p2 = project(x1, y1, zTop);
           const p3 = project(x0, y1, zTop);
 
-          // Extruded side shadow
           const b0 = project(x0, y0, zBottom);
           const b1 = project(x1, y0, zBottom);
           ctx.fillStyle = "#1E293B";
@@ -280,7 +362,6 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
           ctx.closePath();
           ctx.fill();
 
-          // Top QR relief square in chosen color
           ctx.fillStyle = qrColor;
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
@@ -291,10 +372,56 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
           ctx.fill();
         }
       }
+
+      // Small readable QR code right underneath QR
+      if (style !== "qr_only" && showCode) {
+        const labelPt = project(0, qrCenterY - half - 2.4, 2.05);
+        ctx.save();
+        ctx.fillStyle = qrColor;
+        ctx.font = '700 11px "Red Hat Mono", monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(code.toUpperCase(), labelPt.x, labelPt.y);
+        ctx.restore();
+      }
     }
-  }, [code, style, qrColor, rotX, rotY, qrMatrix]);
+
+    // 3. Draw Back Face Name & Phone (when rotated to back on framed styles)
+    if (style !== "qr_only" && isShowingBack) {
+      const namePt = project(0, backPhone ? 4.0 : 0, -1.35);
+      const phonePt = project(0, backName ? -4.0 : 0, -1.35);
+      ctx.save();
+      ctx.fillStyle = qrColor;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (backName.trim()) {
+        ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(backName.trim().toUpperCase(), namePt.x, namePt.y);
+      }
+      if (backPhone.trim()) {
+        ctx.font = '600 13px "Red Hat Mono", monospace';
+        ctx.fillText(backPhone.trim(), phonePt.x, phonePt.y);
+      }
+      if (!backName.trim() && !backPhone.trim()) {
+        ctx.fillStyle = "#64748B";
+        ctx.font = '500 12px "Instrument Sans", sans-serif';
+        ctx.fillText("Dorso libre (escribí nombre o teléfono abajo)", namePt.x, namePt.y);
+      }
+      ctx.restore();
+    }
+  }, [code, style, qrColor, showCode, backName, backPhone, rotX, rotY, qrMatrix]);
 
   if (!code) return null;
+
+  const isBackView = Math.cos(rotY) < 0;
+  const queryParams = new URLSearchParams({
+    style,
+    color: qrColor.replace("#", ""),
+    show_code: showCode ? "true" : "false",
+  });
+  if (backName.trim()) queryParams.set("name", backName.trim());
+  if (backPhone.trim()) queryParams.set("phone", backPhone.trim());
+  const qs = queryParams.toString();
 
   return (
     <dialog
@@ -306,13 +433,12 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
       aria-labelledby="studio-3d-title"
       className="w-full max-w-2xl rounded-xl p-0 border border-light-outline-variant bg-white text-light-on-surface shadow-xl overflow-hidden"
     >
-      {/* Hidden QR source for sampling matrix */}
       <div ref={qrSourceRef} className="hidden" aria-hidden="true">
         <QRCodeCanvas value={targetUrl} size={174} level="M" includeMargin={false} />
       </div>
 
       {/* Header */}
-      <div className="p-5 border-b border-light-outline-variant flex items-center justify-between gap-4">
+      <div className="p-4 sm:p-5 border-b border-light-outline-variant flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-warm-amber text-light-on-secondary-container flex items-center justify-center shrink-0">
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
@@ -321,7 +447,7 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
           </div>
           <div>
             <h1 id="studio-3d-title" className="font-headline text-lg font-bold text-atlantic-navy">
-              Vista previa 3D y descargas {petName ? `· ${petName}` : ""}
+              Estudio 3D de Chapa QR {petName ? `· ${petName}` : ""}
             </h1>
             <p className="text-xs text-light-on-surface-variant font-code">
               {code} · {targetUrl}
@@ -331,7 +457,7 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar vista previa 3D"
+          aria-label="Cerrar estudio 3D"
           className="w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center hover:bg-light-surface-container-low"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -340,56 +466,24 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
         </button>
       </div>
 
-      <div className="p-5 flex flex-col gap-4">
-        {/* Style selector */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="p-4 sm:p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto">
+        {/* 8 Frame Styles */}
+        <div className="grid grid-cols-4 gap-1.5">
           {STYLE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => setStyle(opt.id)}
-              className={`p-2.5 rounded-lg border text-left transition-colors ${
+              className={`p-2 rounded-lg border text-left transition-colors ${
                 style === opt.id
                   ? "bg-atlantic-navy text-white border-atlantic-navy"
                   : "bg-light-surface text-light-on-surface border-light-outline-variant hover:bg-light-surface-container-low"
               }`}
             >
-              <div className="text-xs font-bold">{opt.label}</div>
-              <div className="text-[11px] opacity-80">{opt.dims}</div>
+              <div className="text-xs font-bold leading-tight">{opt.label}</div>
+              <div className="text-[10px] opacity-80">{opt.dims}</div>
             </button>
           ))}
-        </div>
-
-        {/* QR Color selector */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 rounded-lg bg-light-surface border border-light-outline-variant">
-          <span className="text-xs font-semibold text-light-on-surface">Color del QR:</span>
-          <div className="flex flex-wrap items-center gap-2">
-            {QR_COLOR_PRESETS.map((preset) => (
-              <button
-                key={preset.hex}
-                type="button"
-                onClick={() => setQrColor(preset.hex)}
-                aria-label={preset.label}
-                title={preset.label}
-                className={`w-7 h-7 rounded-full border-2 transition-transform ${
-                  qrColor.toLowerCase() === preset.hex.toLowerCase()
-                    ? "border-warm-amber scale-110"
-                    : "border-light-outline-variant"
-                }`}
-                style={{ backgroundColor: preset.hex }}
-              />
-            ))}
-            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-atlantic-navy cursor-pointer pl-1">
-              <span>Otro:</span>
-              <input
-                type="color"
-                value={qrColor}
-                onChange={(e) => setQrColor(e.target.value)}
-                aria-label="Elegir color personalizado para el QR"
-                className="w-7 h-7 rounded cursor-pointer border border-light-outline-variant p-0"
-              />
-            </label>
-          </div>
         </div>
 
         {/* Interactive 3D Canvas */}
@@ -397,7 +491,7 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
           <canvas
             ref={canvasRef}
             width={600}
-            height={320}
+            height={290}
             onPointerDown={(e) => {
               setDragging(true);
               setAutoSpin(false);
@@ -414,32 +508,119 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
             }}
             onPointerUp={() => setDragging(false)}
             onPointerCancel={() => setDragging(false)}
-            className="w-full h-[270px] sm:h-[300px] cursor-grab active:cursor-grabbing touch-none block"
+            className="w-full h-[240px] sm:h-[260px] cursor-grab active:cursor-grabbing touch-none block"
           />
-          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+          <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
             <span className="px-2.5 py-1 rounded-full bg-white/90 border border-light-outline-variant text-[11px] font-semibold text-atlantic-navy">
-              Arrastrá para rotar en 3D · Base 2.4 mm + Relieve QR 0.8 mm
+              {isBackView ? "Vista: Dorso (Nombre y Teléfono)" : "Vista: Frente (QR + código chico)"}
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setRotX(0.58);
-                setRotY(-0.42);
-                setAutoSpin((v) => !v);
-              }}
-              className="pointer-events-auto px-2.5 py-1 rounded-full bg-atlantic-navy text-white text-[11px] font-semibold"
-            >
-              {autoSpin ? "Pausar giro" : "Girar 3D"}
-            </button>
+            <div className="flex items-center gap-1.5 pointer-events-auto">
+              {style !== "qr_only" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoSpin(false);
+                    setRotX(0.25);
+                    setRotY(isBackView ? -0.35 : Math.PI - 0.35);
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-warm-amber text-light-on-secondary-container text-[11px] font-bold"
+                >
+                  {isBackView ? "Ver frente" : "Ver dorso"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setAutoSpin((v) => !v)}
+                className="px-2.5 py-1 rounded-full bg-atlantic-navy text-white text-[11px] font-semibold"
+              >
+                {autoSpin ? "Pausar" : "Girar 3D"}
+              </button>
+            </div>
           </div>
+        </div>
+
+        {/* Customization Controls: QR Color + Small Front Code + Back Name & Phone */}
+        <div className="flex flex-col gap-3 p-3.5 rounded-lg bg-light-surface border border-light-outline-variant">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-light-on-surface">Color del QR y texto:</span>
+            <div className="flex flex-wrap items-center gap-2">
+              {QR_COLOR_PRESETS.map((preset) => (
+                <button
+                  key={preset.hex}
+                  type="button"
+                  onClick={() => setQrColor(preset.hex)}
+                  aria-label={preset.label}
+                  title={preset.label}
+                  className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                    qrColor.toLowerCase() === preset.hex.toLowerCase()
+                      ? "border-warm-amber scale-110"
+                      : "border-light-outline-variant"
+                  }`}
+                  style={{ backgroundColor: preset.hex }}
+                />
+              ))}
+              <input
+                type="color"
+                value={qrColor}
+                onChange={(e) => setQrColor(e.target.value)}
+                aria-label="Color personalizado"
+                className="w-6 h-6 rounded cursor-pointer border border-light-outline-variant p-0"
+              />
+            </div>
+          </div>
+
+          {style !== "qr_only" && (
+            <>
+              <label className="flex items-center gap-2 text-xs font-semibold text-light-on-surface cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showCode}
+                  onChange={(e) => setShowCode(e.target.checked)}
+                  className="w-4 h-4 accent-atlantic-navy"
+                />
+                <span>Mostrar código legible chico ({code}) debajo del QR</span>
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="back-name-input" className="text-[11px] font-semibold text-light-on-surface-variant">
+                    Nombre en el dorso (opcional)
+                  </label>
+                  <input
+                    id="back-name-input"
+                    type="text"
+                    maxLength={18}
+                    value={backName}
+                    onChange={(e) => setBackName(e.target.value)}
+                    placeholder="Ej: TOTO"
+                    className="min-h-[40px] px-3 rounded-md bg-white border border-light-outline-variant text-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="back-phone-input" className="text-[11px] font-semibold text-light-on-surface-variant">
+                    Teléfono en el dorso (opcional)
+                  </label>
+                  <input
+                    id="back-phone-input"
+                    type="tel"
+                    maxLength={20}
+                    value={backPhone}
+                    onChange={(e) => setBackPhone(e.target.value)}
+                    placeholder="Ej: 223 555-0148"
+                    className="min-h-[40px] px-3 rounded-md bg-white border border-light-outline-variant text-sm"
+                  />
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Multi-format Downloads */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <a
-            href={`${API_URL}/api/v1/public/tags/${encodeURIComponent(code)}/qr.3mf?style=${style}&color=${qrColor.replace("#", "")}`}
+            href={`${API_URL}/api/v1/public/tags/${encodeURIComponent(code)}/qr.3mf?${qs}`}
             download={`QRCan-${code}-${style}.3mf`}
-            className="min-h-[48px] px-4 rounded-md bg-warm-amber text-light-on-secondary-container font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-secondary-container"
+            className="min-h-[46px] px-4 rounded-md bg-warm-amber text-light-on-secondary-container font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-secondary-container"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               view_in_ar
@@ -450,9 +631,9 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
           </a>
 
           <a
-            href={`${API_URL}/api/v1/public/tags/${encodeURIComponent(code)}/qr.stl?style=${style}`}
+            href={`${API_URL}/api/v1/public/tags/${encodeURIComponent(code)}/qr.stl?${qs}`}
             download={`QRCan-${code}-${style}.stl`}
-            className="min-h-[48px] px-4 rounded-md bg-atlantic-navy text-white font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-primary"
+            className="min-h-[46px] px-4 rounded-md bg-atlantic-navy text-white font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-primary"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               deployed_code
@@ -461,20 +642,20 @@ export function Tag3DStudioModal({ code, petName, onClose }: Tag3DStudioModalPro
           </a>
 
           <a
-            href={`${API_URL}/api/v1/public/tags/${encodeURIComponent(code)}/qr.svg?style=${style}&color=${qrColor.replace("#", "")}`}
+            href={`${API_URL}/api/v1/public/tags/${encodeURIComponent(code)}/qr.svg?${qs}`}
             download={`QRCan-${code}-${style}.svg`}
-            className="min-h-[44px] px-4 rounded-md border border-light-outline-variant bg-white text-atlantic-navy font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-surface-container-low"
+            className="min-h-[42px] px-4 rounded-md border border-light-outline-variant bg-white text-atlantic-navy font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-surface-container-low"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               draw
             </span>
-            <span>Descargar SVG (Láser / UV)</span>
+            <span>Descargar SVG (Frente + Dorso)</span>
           </a>
 
           <a
             href={`${API_URL}/api/v1/public/tags/${encodeURIComponent(code)}/qr.png`}
             download={`QRCan-${code}.png`}
-            className="min-h-[44px] px-4 rounded-md border border-light-outline-variant bg-white text-atlantic-navy font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-surface-container-low"
+            className="min-h-[42px] px-4 rounded-md border border-light-outline-variant bg-white text-atlantic-navy font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-light-surface-container-low"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               image
