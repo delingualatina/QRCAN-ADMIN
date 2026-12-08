@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { API_URL, PUBLIC_WEB_URL } from "@/lib/api";
 
-export type Tag3DStyle = "round" | "square" | "bone" | "cat" | "dog" | "bow" | "house" | "qr_only";
+export type Tag3DStyle = "round" | "square" | "bone" | "cat" | "dog" | "paw" | "bow" | "house" | "qr_only";
 
 interface Tag3DStudioModalProps {
   code: string | null;
@@ -19,6 +19,7 @@ const STYLE_OPTIONS: { id: Tag3DStyle; label: string; dims: string }[] = [
   { id: "bone", label: "Huesito", dims: "56×32 mm" },
   { id: "cat", label: "Gato", dims: "Orejas gato" },
   { id: "dog", label: "Perro", dims: "Orejas perro" },
+  { id: "paw", label: "Pata", dims: "Huella perro" },
   { id: "bow", label: "Moño", dims: "Corbatín" },
   { id: "house", label: "Casita", dims: "Techo casa" },
   { id: "qr_only", label: "Solo QR", dims: "Sin marco" },
@@ -133,7 +134,7 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
     const sinX = Math.sin(rotX);
     const isShowingBack = cosY < 0;
 
-    const scale = style === "bone" || style === "bow" || style === "dog" ? 4.8 : 5.4;
+    const scale = style === "bone" || style === "bow" || style === "dog" || style === "paw" ? 4.6 : 5.4;
     const cx = w / 2;
     const cy = h / 2 + 10;
 
@@ -262,6 +263,14 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
               [-13, 14],
             ],
           ];
+        case "paw":
+          return [
+            ellipsePts(-16.5, 13, 6.2, 7.6, 0.35, 22),
+            ellipsePts(-6, 20.5, 6.0, 7.8, 0.12, 22),
+            ellipsePts(6, 20.5, 6.0, 7.8, -0.12, 22),
+            ellipsePts(16.5, 13, 6.2, 7.6, -0.35, 22),
+            ellipsePts(0, 0, 19.5, 17.5, 0, 40),
+          ];
         case "house":
           return [
             [
@@ -293,6 +302,8 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
         ? 23.6
         : style === "cat" || style === "dog"
         ? 22.6
+        : style === "paw"
+        ? 27.5
         : style === "house"
         ? 27.6
         : style === "bone"
@@ -467,8 +478,8 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
       </div>
 
       <div className="p-4 sm:p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto">
-        {/* 8 Frame Styles */}
-        <div className="grid grid-cols-4 gap-1.5">
+        {/* 9 Frame Styles */}
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
           {STYLE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
