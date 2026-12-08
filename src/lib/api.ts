@@ -1,0 +1,175 @@
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080").replace(/\/$/, "");
+export const PUBLIC_WEB_URL = (process.env.NEXT_PUBLIC_PUBLIC_WEB_URL || "http://localhost:3000").replace(/\/$/, "");
+
+const TOKEN_KEY = "qrcan_admin_token";
+
+export function getAdminToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setAdminToken(token: string) {
+  if (typeof window !== "undefined") {
+    localStorage.setItem(TOKEN_KEY, token);
+  }
+}
+
+export function clearAdminToken() {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getAdminToken();
+  const headers = new Headers(init.headers || {});
+  if (!(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  if (res.status === 401 || res.status === 403) {
+    clearAdminToken();
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+      window.location.href = "/login";
+    }
+    throw new Error("Sesión expirada o sin permisos de administrador.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Error HTTP ${res.status}`);
+  }
+  return data as T;
+}
+
+export interface AdminOverview {
+  total_tags: number;
+  active_tags: number;
+  unclaimed_tags: number;
+  disabled_tags: number;
+  total_pets: number;
+  lost_pets: number;
+  total_sightings: number;
+  recent_sightings: SightingItem[];
+}
+
+export interface QRTagItem {
+  id: string;
+  code: string;
+  status: "unclaimed" | "active" | "disabled";
+  public_url: string;
+  pet_name?: string;
+  pet_species?: string;
+  is_lost?: boolean;
+  created_at: string;
+}
+
+export interface PetItem {
+  id: string;
+  qr_tag_id: string;
+  qr_code: string;
+  public_url: string;
+  name: string;
+  surname: string;
+  species: "dog" | "cat";
+  breed: string;
+  age: string;
+  notes: string;
+  medical_info: string;
+  photo_url: string;
+  is_lost: boolean;
+  last_seen_location: string;
+  contact_phone: string;
+  whatsapp: string;
+  alt_contact_name: string;
+  alt_contact_phone: string;
+  owner_first_name: string;
+  owner_last_name: string;
+  owner_email: string;
+  owner_address: string;
+  owner_city: string;
+  owner_province: string;
+  created_at: string;
+}
+
+export interface SightingItem {
+  id: string;
+  pet_id: string;
+  pet_name: string;
+  qr_code: string;
+  latitude: number;
+  longitude: number;
+  accuracy_m: number;
+  address_label: string;
+  message: string;
+  reporter_phone: string;
+  source: "scan" | "sighting_form";
+  notified_email: boolean;
+  notified_push: boolean;
+  maps_url: string;
+  created_at: string;
+}
+
+export async function loginAdmin(email: string, password: string) {
+  const res = await fetch(`${API_URL}/api/v1/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Credenciales inválidas");
+  }
+  if (data.user?.role !== "admin") {
+    throw new Error("Esta cuenta no tiene rol de administrador.");
+  }
+  setAdminToken(data.token);
+  return data;
+}
+
+export const adminApi = {
+  getOverview: () => apiFetch<AdminOverview>("/api/v1/admin/overview"),
+  listTags: (status = "", q = "") =>
+    apiFetch<{ tags: QRTagItem[] }>(
+      `/api/v1/admin/tags?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`
+    ),
+  createTagsBatch: (count: number, prefix: string) =>
+    apiFetch<{ tags: QRTagItem[] }>("/api/v1/admin/tags/batch", {
+      method: "POST",
+      body: JSON.stringify({ count, prefix }),
+    }),
+  updateTagStatus: (id: string, status: "unclaimed" | "active" | "disabled") =>
+    apiFetch<{ status: string }>(`/api/v1/admin/tags/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  listPets: (q = "") =>
+    apiFetch<{ pets: PetItem[] }>(`/api/v1/admin/pets?q=${encodeURIComponent(q)}`),
+  createQRWithPet: (payload: Partial<PetItem> & { custom_code?: string }) =>
+    apiFetch<PetItem>("/api/v1/admin/pets", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updatePet: (id: string, payload: Partial<PetItem>) =>
+    apiFetch<PetItem>(`/api/v1/admin/pets/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  deletePet: (id: string) =>
+    apiFetch<{ status: string }>(`/api/v1/admin/pets/${id}`, {
+      method: "DELETE",
+    }),
+  listSightings: () => apiFetch<{ sightings: SightingItem[] }>("/api/v1/admin/sightings"),
+  uploadPetPhoto: async (file: File): Promise<string> => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await apiFetch<{ url: string }>("/api/v1/uploads/pet-photo", {
+      method: "POST",
+      body: form,
+    });
+    return res.url;
+  },
+};

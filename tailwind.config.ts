@@ -1,0 +1,61 @@
+import type { Config } from "tailwindcss";
+
+const config: Config = {
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+  theme: {
+    extend: {
+      colors: {
+        "atlantic-navy": "#0F2B46",
+        "warm-amber": "#F59E0B",
+        "off-white": "#F8FAFC",
+        "dark-slate": "#1E293B",
+        "light-primary": "#00162C",
+        "light-on-primary": "#FFFFFF",
+        "light-primary-container": "#0F2B46",
+        "light-on-primary-container": "#D1E4FF",
+        "light-secondary": "#855300",
+        "light-on-secondary": "#FFFFFF",
+        "light-secondary-container": "#FEA619",
+        "light-on-secondary-container": "#2A1700",
+        "light-error": "#BA1A1A",
+        "light-on-error": "#FFFFFF",
+        "light-error-container": "#FFDAD6",
+        "light-on-error-container": "#93000A",
+        "light-safe": "#006D30",
+        "light-on-safe": "#FFFFFF",
+        "light-safe-container": "#95F8A7",
+        "light-on-safe-container": "#00210A",
+        "light-background": "#F8FAFC",
+        "light-on-background": "#1E293B",
+        "light-surface": "#F8FAFC",
+        "light-on-surface": "#1E293B",
+        "light-surface-container-lowest": "#FFFFFF",
+        "light-surface-container-low": "#F0F3FF",
+        "light-surface-container": "#E7EEFF",
+        "light-surface-container-high": "#DEE8FF",
+        "light-surface-variant": "#E0E2EA",
+        "light-on-surface-variant": "#43474D",
+        "light-outline": "#74777E",
+        "light-outline-variant": "#C3C6CE",
+      },
+      borderRadius: {
+        sm: "6px",
+        DEFAULT: "10px",
+        md: "12px",
+        lg: "16px",
+        xl: "24px",
+        full: "9999px",
+      },
+      fontFamily: {
+        display: ['"Plus Jakarta Sans"', "sans-serif"],
+        headline: ['"Plus Jakarta Sans"', "sans-serif"],
+        body: ['"Instrument Sans"', "sans-serif"],
+        label: ['"Instrument Sans"', "sans-serif"],
+        code: ['"Red Hat Mono"', "monospace"],
+      },
+    },
+  },
+  plugins: [],
+};
+
+export default config;
