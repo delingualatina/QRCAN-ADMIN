@@ -11,6 +11,9 @@ export default function AdminTagsPage() {
   const [batchCount, setBatchCount] = useState(10);
   const [batchPrefix, setBatchPrefix] = useState("QRC");
   const [creating, setCreating] = useState(false);
+  const [downloadingZip, setDownloadingZip] = useState(false);
+  const [zipStyle, setZipStyle] = useState("round");
+  const [zipSizeMM, setZipSizeMM] = useState(28);
   const [error, setError] = useState("");
   const [studioTag, setStudioTag] = useState<QRTagItem | null>(null);
 
@@ -40,6 +43,28 @@ export default function AdminTagsPage() {
       setError(err instanceof Error ? err.message : "Error generando lote");
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleBatchZipDownload() {
+    if (tags.length === 0) return;
+    setDownloadingZip(true);
+    setError("");
+    try {
+      const codes = tags.slice(0, 50).map((t) => t.code);
+      await adminApi.downloadBatch3MFZip({
+        codes,
+        style: zipStyle,
+        color: "000000",
+        frame_color: "FFFFFF",
+        size_mm: zipSizeMM,
+        qr_scale: 1.0,
+        show_code: true,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error descargando ZIP de 3MF");
+    } finally {
+      setDownloadingZip(false);
     }
   }
 
@@ -105,6 +130,65 @@ export default function AdminTagsPage() {
             {creating ? "Generando..." : "Generar lote de QR"}
           </button>
         </form>
+
+        {/* Batch 3MF ZIP Export Bar */}
+        <section className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="zip-style" className="text-xs font-semibold">
+                Estilo para lote ZIP (.3mf)
+              </label>
+              <select
+                id="zip-style"
+                value={zipStyle}
+                onChange={(e) => setZipStyle(e.target.value)}
+                className="min-h-[44px] px-3 rounded-md border border-light-outline-variant bg-white text-sm"
+              >
+                <option value="round">Medalla Redonda</option>
+                <option value="square">Chapa Cuadrada</option>
+                <option value="paw">Pata de perro</option>
+                <option value="bone">Huesito</option>
+                <option value="cat">Gato</option>
+                <option value="dog">Perro</option>
+                <option value="bow">Moño</option>
+                <option value="house">Casita</option>
+                <option value="qr_only">Solo QR (Sin marco)</option>
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="zip-size" className="text-xs font-semibold">
+                Talle de mascota
+              </label>
+              <select
+                id="zip-size"
+                value={zipSizeMM}
+                onChange={(e) => setZipSizeMM(Number(e.target.value))}
+                className="min-h-[44px] px-3 rounded-md border border-light-outline-variant bg-white text-sm"
+              >
+                <option value={24}>Gato / Mini (24 mm)</option>
+                <option value={28}>Chico / Salchicha (28 mm)</option>
+                <option value={34}>Perro Mediano (34 mm)</option>
+                <option value={42}>Perro Grande (42 mm)</option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={downloadingZip || tags.length === 0}
+            onClick={handleBatchZipDownload}
+            className="min-h-[44px] px-5 rounded-md bg-warm-amber text-light-on-secondary-container font-semibold text-sm inline-flex items-center gap-2 hover:bg-light-secondary-container disabled:opacity-60"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              folder_zip
+            </span>
+            <span>
+              {downloadingZip
+                ? "Armando ZIP..."
+                : `Descargar lote .3mf en ZIP (${Math.min(tags.length, 50)})`}
+            </span>
+          </button>
+        </section>
 
         {/* Filter Buttons */}
         <div className="flex flex-wrap gap-2">

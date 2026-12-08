@@ -154,6 +154,36 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify({ count, prefix }),
     }),
+  downloadBatch3MFZip: async (payload: {
+    codes: string[];
+    style: string;
+    color?: string;
+    frame_color?: string;
+    size_mm?: number;
+    qr_scale?: number;
+    show_code?: boolean;
+  }) => {
+    const token = getAdminToken();
+    const res = await fetch(`${API_URL}/api/v1/admin/tags/batch-3mf`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `Error generando ZIP (${res.status})`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `QRCan-Lote-${payload.style}-${payload.size_mm || 28}mm-${payload.codes.length}.zip`;
+    link.click();
+    URL.revokeObjectURL(url);
+  },
   updateTagStatus: (id: string, status: "unclaimed" | "active" | "disabled") =>
     apiFetch<{ status: string }>(`/api/v1/admin/tags/${id}/status`, {
       method: "PATCH",

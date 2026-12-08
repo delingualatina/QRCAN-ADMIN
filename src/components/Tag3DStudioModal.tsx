@@ -51,7 +51,7 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
   const [style, setStyle] = useState<Tag3DStyle>("round");
   const [qrColor, setQrColor] = useState("#000000");
   const [frameColor, setFrameColor] = useState("#FFFFFF");
-  const [sizeMM, setSizeMM] = useState(38);
+  const [sizeMM, setSizeMM] = useState(28);
   const [qrScale, setQrScale] = useState(1.0);
   const [showCode, setShowCode] = useState(true);
   const [backName, setBackName] = useState(petName || "");
@@ -627,56 +627,66 @@ export function Tag3DStudioModal({ code, petName, petPhone, onClose }: Tag3DStud
             </div>
           </div>
 
-          {/* Size Controls (Overall Tag Size + Relative QR Size) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-light-on-surface-variant">
-                <label htmlFor="tag-size-mm">Tamaño de chapa: {sizeMM} mm</label>
-                <div className="flex gap-1">
-                  {[
-                    { l: "S", v: 30 },
-                    { l: "M", v: 38 },
-                    { l: "L", v: 46 },
-                  ].map((sz) => (
-                    <button
-                      key={sz.l}
-                      type="button"
-                      onClick={() => setSizeMM(sz.v)}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        sizeMM === sz.v ? "bg-atlantic-navy text-white" : "bg-white border border-light-outline-variant"
-                      }`}
-                    >
-                      {sz.l}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <input
-                id="tag-size-mm"
-                type="range"
-                min={26}
-                max={56}
-                step={2}
-                value={sizeMM}
-                onChange={(e) => setSizeMM(Number(e.target.value))}
-                className="w-full accent-atlantic-navy"
-              />
+          {/* Pet-Type Responsive Uniform Scale Presets (scales shell + QR + front & back text together) */}
+          <div className="flex flex-col gap-2 pt-1">
+            <span className="text-xs font-semibold text-light-on-surface">
+              Talle según mascota (escala uniforme de carcasa + QR + texto):
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {[
+                { label: "Gato / Mini", sub: "24 mm", v: 24 },
+                { label: "Chico / Salchicha", sub: "28 mm", v: 28 },
+                { label: "Perro Mediano", sub: "34 mm", v: 34 },
+                { label: "Perro Grande", sub: "42 mm", v: 42 },
+              ].map((sz) => (
+                <button
+                  key={sz.label}
+                  type="button"
+                  onClick={() => setSizeMM(sz.v)}
+                  className={`px-2.5 py-2 rounded-md border text-left transition-colors ${
+                    sizeMM === sz.v
+                      ? "bg-atlantic-navy text-white border-atlantic-navy"
+                      : "bg-white text-light-on-surface border-light-outline-variant hover:bg-light-surface-container-low"
+                  }`}
+                >
+                  <div className="text-[11px] font-bold leading-tight">{sz.label}</div>
+                  <div className="text-[10px] opacity-80">{sz.sub}</div>
+                </button>
+              ))}
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="qr-scale-range" className="text-[11px] font-semibold text-light-on-surface-variant">
-                Tamaño del QR: {Math.round(qrScale * 100)}%
-              </label>
-              <input
-                id="qr-scale-range"
-                type="range"
-                min={0.75}
-                max={1.15}
-                step={0.05}
-                value={qrScale}
-                onChange={(e) => setQrScale(Number(e.target.value))}
-                className="w-full accent-atlantic-navy"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="tag-size-mm" className="text-[11px] font-semibold text-light-on-surface-variant">
+                  Ancho exacto de chapa: {sizeMM} mm
+                </label>
+                <input
+                  id="tag-size-mm"
+                  type="range"
+                  min={20}
+                  max={54}
+                  step={2}
+                  value={sizeMM}
+                  onChange={(e) => setSizeMM(Number(e.target.value))}
+                  className="w-full accent-atlantic-navy"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="qr-scale-range" className="text-[11px] font-semibold text-light-on-surface-variant">
+                  Proporción interna del QR: {Math.round(qrScale * 100)}%
+                </label>
+                <input
+                  id="qr-scale-range"
+                  type="range"
+                  min={0.75}
+                  max={1.15}
+                  step={0.05}
+                  value={qrScale}
+                  onChange={(e) => setQrScale(Number(e.target.value))}
+                  className="w-full accent-atlantic-navy"
+                />
+              </div>
             </div>
           </div>
 
