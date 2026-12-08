@@ -5,7 +5,24 @@ import Link from "next/link";
 import { QRCodeCanvas } from "qrcode.react";
 import { API_URL, PUBLIC_WEB_URL } from "@/lib/api";
 
-export type Tag3DStyle = "round" | "square" | "bone" | "cat" | "dog" | "paw" | "bow" | "house" | "qr_only";
+export type Tag3DStyle =
+  | "round"
+  | "square"
+  | "bone"
+  | "cat"
+  | "dog"
+  | "paw"
+  | "bow"
+  | "house"
+  | "bone_classic"
+  | "bone_bevel"
+  | "cat_heart"
+  | "paw_plaque"
+  | "paw_cute"
+  | "cat_full"
+  | "cat_whiskers"
+  | "paw_ring"
+  | "qr_only";
 
 interface Tag3DStudioProps {
   code: string;
@@ -15,6 +32,14 @@ interface Tag3DStudioProps {
 }
 
 const STYLE_OPTIONS: { id: Tag3DStyle; label: string; dims: string }[] = [
+  { id: "paw_ring", label: "Pata Aro Pro", dims: "3MF Diseñador" },
+  { id: "bone_bevel", label: "Hueso Relieve", dims: "3MF Diseñador" },
+  { id: "bone_classic", label: "Hueso Largo", dims: "3MF Diseñador" },
+  { id: "cat_heart", label: "Corazón Gato", dims: "3MF Diseñador" },
+  { id: "paw_plaque", label: "Huella Relieve", dims: "3MF Diseñador" },
+  { id: "paw_cute", label: "Huella Compacta", dims: "3MF Diseñador" },
+  { id: "cat_whiskers", label: "Gato Bigotes", dims: "3MF Diseñador" },
+  { id: "cat_full", label: "Gatito Entero", dims: "3MF Diseñador" },
   { id: "round", label: "Redonda", dims: "Clásica" },
   { id: "square", label: "Cuadrada", dims: "Bordes suaves" },
   { id: "bone", label: "Huesito", dims: "Perro" },
@@ -217,6 +242,9 @@ export function Tag3DStudio({
         case "round":
           return [circlePts(0, 0, 21, 48)];
         case "cat":
+        case "cat_whiskers":
+        case "cat_heart":
+        case "cat_full":
           return [
             [
               [-15.5, 9],
@@ -237,6 +265,9 @@ export function Tag3DStudio({
             circlePts(0, 0, 20, 48),
           ];
         case "paw":
+        case "paw_plaque":
+        case "paw_cute":
+        case "paw_ring":
           return [
             ellipsePts(-16.5, 13, 6.2, 7.6, 0.35, 24),
             ellipsePts(-6, 20.5, 6.0, 7.8, 0.12, 24),
@@ -245,6 +276,8 @@ export function Tag3DStudio({
             ellipsePts(0, 0, 19.5, 17.5, 0, 44),
           ];
         case "bone":
+        case "bone_classic":
+        case "bone_bevel":
           return [
             circlePts(-18, -7, 9, 28),
             circlePts(-18, 7, 9, 28),
