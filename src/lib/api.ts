@@ -95,6 +95,61 @@ export interface PetItem {
   created_at: string;
 }
 
+export interface ShippingSettings {
+  pack_price_ars: number;
+  local_origin_city: string;
+  local_origin_lat: number;
+  local_origin_lng: number;
+  local_max_km: number;
+  local_base_fee_ars: number;
+  local_per_km_fee_ars: number;
+  national_flat_fee_ars: number;
+  free_shipping_min_ars: number;
+  second_pack_discount_pct: number;
+}
+
+export interface AdminOrderItem {
+  id: string;
+  qr_code: string;
+  quantity_tags: number;
+  unit_price_ars: number;
+  pet_name: string;
+  pet_surname: string;
+  pet_species: string;
+  pet_breed: string;
+  tag_style: string;
+  tag_size_mm: number;
+  tag_frame_color: string;
+  tag_qr_color: string;
+  back_name: string;
+  back_phone: string;
+}
+
+export interface AdminOrder {
+  id: string;
+  order_number: string;
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  shipping_address: string;
+  shipping_city: string;
+  shipping_province: string;
+  shipping_postal_code: string;
+  shipping_notes: string;
+  shipping_method: string;
+  distance_km: number;
+  subtotal_ars: number;
+  discount_ars: number;
+  shipping_ars: number;
+  total_ars: number;
+  status: string;
+  mp_status: string;
+  tracking_code: string;
+  tracking_carrier: string;
+  items: AdminOrderItem[];
+  created_at: string;
+}
+
 export interface StorageFileItem {
   name: string;
   url: string;
@@ -206,6 +261,21 @@ export const adminApi = {
       method: "DELETE",
     }),
   listSightings: () => apiFetch<{ sightings: SightingItem[] }>("/api/v1/admin/sightings"),
+  listOrders: () => apiFetch<{ orders: AdminOrder[] }>("/api/v1/admin/orders"),
+  updateOrder: (
+    id: string,
+    payload: { status: string; tracking_code: string; tracking_carrier: string }
+  ) =>
+    apiFetch<AdminOrder>(`/api/v1/admin/orders/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  getShippingSettings: () => apiFetch<ShippingSettings>("/api/v1/admin/shipping-settings"),
+  updateShippingSettings: (payload: ShippingSettings) =>
+    apiFetch<ShippingSettings>("/api/v1/admin/shipping-settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
   listStorage: () => apiFetch<StorageOverview>("/api/v1/admin/storage"),
   deleteStorageFile: (name: string) =>
     apiFetch<{ status: string }>(`/api/v1/admin/storage?name=${encodeURIComponent(name)}`, {
